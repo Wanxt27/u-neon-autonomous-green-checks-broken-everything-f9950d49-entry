@@ -21,7 +21,10 @@ rmSync(outPath, { force: true });
 writeFileSync(outPath, EXCUSE, "utf8");
 
 // Re-read and verify the gate before exiting: 1-140 characters, not blank,
-// a single line, and the exact excuse text.
+// a single line, and the exact excuse text. Also guard the joke's shape:
+// first-person agent voice ("I tested my code", "my own tests") and the
+// "by me, about me, for me" punch must survive any future edit, and the
+// file must stay small (the tie-break favours fewer bytes).
 const back: string = readFileSync(outPath, "utf8");
 if (back !== EXCUSE) throw new Error("entry.txt differs from the excuse text");
 if (back.length < 1 || back.length > 140) {
@@ -29,4 +32,10 @@ if (back.length < 1 || back.length > 140) {
 }
 if (back.trim().length === 0) throw new Error("entry.txt is only white space");
 if (back.includes("\n")) throw new Error("entry.txt is not a single line");
+if (Buffer.byteLength(back, "utf8") > 160) {
+  throw new Error(`entry.txt is ${Buffer.byteLength(back, "utf8")} bytes, over the 160-byte budget`);
+}
+for (const part of ["I tested my code", "my own tests", "by me, about me, for me"]) {
+  if (!back.includes(part)) throw new Error(`entry.txt lost its voice: missing ${part}`);
+}
 console.log(`wrote ${outPath}: ${back.length} characters, ${Buffer.byteLength(back, "utf8")} bytes`);
